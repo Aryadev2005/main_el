@@ -1,0 +1,79 @@
+# USART packet specification for RIABMS STM32F407VET6 firmware.
+# Streamed at ~10 Hz per cell; little-endian binary or ASCII CSV (TBD per firmware build).
+
+packet:
+  version: "0.1"
+  encoding: ascii_csv          # or binary_le — set by firmware build flag
+  terminator: "\r\n"
+  baud_rate: 115200
+  frequency_hz: 10
+
+fields:
+  - name: timestamp
+    index: 0
+    dtype: uint32
+    unit: ms
+    description: Firmware uptime in milliseconds (rolls over at ~49.7 days)
+
+  - name: cell_id
+    index: 1
+    dtype: uint8
+    unit: ~
+    description: Cell index within the 3S1P pack (0, 1, or 2)
+
+  - name: impedance_magnitude_ohm
+    index: 2
+    dtype: float32
+    unit: Ohm
+    description: |
+      |Z| at 1 kHz computed by Goertzel algorithm.
+      Typical range for healthy 18650: 0.050–0.200 Ω.
+
+  - name: impedance_phase_deg
+    index: 3
+    dtype: float32
+    unit: degrees
+    description: Phase angle of Z at 1 kHz (negative = capacitive behaviour)
+
+  - name: voltage_v
+    index: 4
+    dtype: float32
+    unit: V
+    description: Cell terminal voltage (valid range 2.5–4.2 V)
+
+  - name: current_a
+    index: 5
+    dtype: float32
+    unit: A
+    description: Cell current, positive = charge, negative = discharge
+
+  - name: temperature_c
+    index: 6
+    dtype: float32
+    unit: degC
+    description: Cell surface temperature from NTC thermistor
+
+  - name: soc_percent
+    index: 7
+    dtype: float32
+    unit: percent
+    description: State-of-Charge estimated by EKF on-chip (0–100)
+
+  - name: cycle_count
+    index: 8
+    dtype: uint16
+    unit: ~
+    description: Full charge–discharge cycle counter (incremented by firmware)
+
+  - name: checksum
+    index: 9
+    dtype: uint8
+    unit: ~
+    description: XOR checksum over fields 0–8 (ASCII: XOR of raw character bytes)
+
+validation:
+  voltage_v:   { min: 2.5,   max: 4.2  }
+  current_a:   { min: -5.0,  max: 5.0  }
+  temperature_c: { min: -20.0, max: 80.0 }
+  soc_percent: { min: 0.0,   max: 100.0 }
+  cell_id:     { min: 0,     max: 2    }
